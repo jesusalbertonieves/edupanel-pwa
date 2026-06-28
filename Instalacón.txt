@@ -1,0 +1,14 @@
+1-. Instalar Node.js y XAMPP.
+
+2-. Meter la base de datos en XAMPP.
+
+3-. Clonar tu código de GitHub.
+
+4-. En el Backend: * Crear el archivo .env.
+	Ejecutar npm install
+	Ejecutar npm run dev
+
+5-. En el Frontend: 
+	Ejecutar npm install
+	Ejecutar npm run build (Obligatorio para la PWA)
+	Ejecutar npm run preview
