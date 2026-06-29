@@ -31,4 +31,17 @@ const sincronizarRutina = async (req, res) => {
     }
 };
 
-module.exports = { sincronizarRutina };
+const eliminarRutina = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        // Borramos directamente de la tabla basándonos en el ID de la actividad
+        await db.query('DELETE FROM rutina_docente WHERE id = ?', [id]);
+        res.json({ exito: true, mensaje: 'Actividad eliminada correctamente de MySQL' });
+    } catch (error) {
+        console.error('Error al eliminar actividad de la rutina:', error);
+        res.status(500).json({ exito: false, mensaje: 'Error interno del servidor' });
+    }
+};
+
+module.exports = { sincronizarRutina, eliminarRutina };

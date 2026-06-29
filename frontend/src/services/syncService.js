@@ -99,7 +99,18 @@ export const sincronizarEliminaciones = async () => {
 
         let sincronizados = 0;
         for (const elim of pendientes) {
-            const response = await fetch(`http://localhost:3000/api/usuarios/${elim.id}?rol=${elim.rol}`, {
+            
+            // --- ENRUTAMIENTO INTELIGENTE ---
+            let url = '';
+            if (elim.rol === 'rutina_docente') {
+                // Si la etiqueta dice que es una rutina, va a la ruta nueva
+                url = `http://localhost:3000/api/rutina/${elim.id}`;
+            } else {
+                // Si no, asumimos que es un usuario (la lógica que ya tenías)
+                url = `http://localhost:3000/api/usuarios/${elim.id}?rol=${elim.rol}`;
+            }
+
+            const response = await fetch(url, {
                 method: 'DELETE'
             });
 
