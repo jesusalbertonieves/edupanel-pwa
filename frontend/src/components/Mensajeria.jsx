@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { dbLocal } from '../config/dbLocal';
 import { sincronizarMensajes, sincronizarLecturas } from '../services/syncService'; // <-- Importamos sincronizarLecturas
 
-export default function Mensajeria({ alumnoId, usuarioActivo }) {
+export default function Mensajeria({ alumnoId, alumnoNombre, usuarioActivo }) {
     const [mensajes, setMensajes] = useState([]);
     const [nuevoMensaje, setNuevoMensaje] = useState('');
     const finalDelChatRef = useRef(null);
@@ -82,12 +82,13 @@ export default function Mensajeria({ alumnoId, usuarioActivo }) {
         const mensaje = {
             id: crypto.randomUUID(),
             alumno_id: alumnoId,
+            alumno_nombre: alumnoNombre,
             emisor_id: usuarioActivo.id,
             emisor_nombre: usuarioActivo.nombre_completo,
             emisor_rol: usuarioActivo.rol,
             contenido: nuevoMensaje.trim(),
             fecha_hora: new Date().toISOString(),
-            sync_status: 'pending' // Quitamos 'leido: false' de aquí, el backend creará el pivote
+            sync_status: 'pending'
         };
 
         try {

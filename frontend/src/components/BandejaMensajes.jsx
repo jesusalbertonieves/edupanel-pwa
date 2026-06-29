@@ -16,12 +16,12 @@ export default function BandejaMensajes() {
         const cargarBandeja = async () => {
             try {
                 const todosMensajes = await dbLocal.mensajes_pendientes.toArray();
-                
+
                 // 1. Buscamos mis "tickets" de mensajes no leídos
                 const misLecturas = await dbLocal.lecturas_cache
                     .where('usuario_id').equals(usuario.id)
                     .toArray();
-                
+
                 const setNoLeidosIds = new Set(misLecturas.map(l => l.mensaje_id));
 
                 // 2. Filtramos: Solo pasan los mensajes cuyo ID esté en mis tickets
@@ -30,23 +30,34 @@ export default function BandejaMensajes() {
                     return setNoLeidosIds.has(m.id);
                 });
 
-                // 3. Traemos TODOS los usuarios de la caché local para mapear nombres
+                // 3. Traemos a los emisores (usuarios)
                 const todosLosUsuarios = await dbLocal.usuarios_pendientes.toArray();
+                
+                // 4. NUEVO: Traemos la lista de alumnos asignados a este usuario
+                let listaAlumnos = [];
+                const cacheAlumnos = await dbLocal.docente_alumnos_cache.get(usuario.id);
+                if (cacheAlumnos && cacheAlumnos.lista) {
+                    listaAlumnos = cacheAlumnos.lista;
+                }
 
                 const conDatos = entrantes.map(msg => {
-                    // Ahora buscamos el nombre del alumno directamente en la base general
-                    const alumnoInfo = todosLosUsuarios.find(u => u.id === msg.alumno_id && u.rol === 'estudiante');
+                    // Buscamos al emisor en la tabla de usuarios
                     const emisorInfo = todosLosUsuarios.find(u => u.id === msg.emisor_id);
+                    
+                    // BUSCAMOS AL ALUMNO EN LA TABLA DE ALUMNOS (La clave del éxito)
+                    const alumnoInfo = listaAlumnos.find(a => a.id === msg.alumno_id);
 
                     return {
                         ...msg,
-                        nombre_alumno: alumnoInfo?.nombre_completo || 'Alumno Desconocido',
+                        // Le damos prioridad a la búsqueda local, si falla, usamos el del mensaje
+                        nombre_alumno: alumnoInfo?.nombre_completo || msg.alumno_nombre || 'Alumno Desconocido',
+
                         nombre_emisor: emisorInfo?.nombre_completo || msg.emisor_nombre || 'Usuario Desconocido',
                         foto_emisor: emisorInfo?.foto_perfil || null,
                         rol_emisor: emisorInfo?.rol || msg.emisor_rol || 'Rol Desconocido'
                     };
                 });
-
+                
                 const ordenados = conDatos.sort((a, b) => new Date(b.fecha_hora) - new Date(a.fecha_hora));
                 setMensajesNoLeidos(ordenados);
             } catch (error) {
@@ -59,7 +70,7 @@ export default function BandejaMensajes() {
         cargarBandeja();
         window.addEventListener('mensajes-sincronizados', cargarBandeja);
         window.addEventListener('lecturas-sincronizadas', cargarBandeja);
-        
+
         return () => {
             window.removeEventListener('mensajes-sincronizados', cargarBandeja);
             window.removeEventListener('lecturas-sincronizadas', cargarBandeja);
@@ -68,18 +79,18 @@ export default function BandejaMensajes() {
 
     const formatearFecha = (fechaIso) => {
         if (!fechaIso) return '';
-        return new Date(fechaIso).toLocaleString('es-ES', { 
-            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' 
+        return new Date(fechaIso).toLocaleString('es-ES', {
+            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
         });
     };
 
     const abrirChat = (alumnoId) => {
-        navigate(`/alumno/${alumnoId}`, { state: { pestañaInicial: 'mensajes' } }); 
+        navigate(`/alumno/${alumnoId}`, { state: { pestañaInicial: 'mensajes' } });
     };
 
     return (
         <div className="p-4 sm:p-8 max-w-5xl mx-auto w-full h-full flex flex-col animate-fade-in">
-            
+
             <div className="mb-6 sm:mb-8 shrink-0">
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 flex items-center gap-2 sm:gap-3">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 sm:h-8 sm:w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -104,14 +115,14 @@ export default function BandejaMensajes() {
                 ) : (
                     <div className="flex flex-col gap-3 sm:gap-4">
                         {mensajesNoLeidos.map((msg) => (
-                            <div 
-                                key={msg.id} 
+                            <div
+                                key={msg.id}
                                 onClick={() => abrirChat(msg.alumno_id)}
                                 className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 hover:border-blue-300 hover:shadow-md hover:shadow-blue-50 transition-all cursor-pointer group flex items-start gap-3 sm:gap-5 relative"
                             >
                                 {/* Marcador lateral azul */}
                                 <div className="absolute left-0 top-5 bottom-5 sm:top-6 sm:bottom-6 w-1 sm:w-1.5 bg-blue-600 rounded-r-full shadow-[0_0_8px_rgba(37,99,235,0.5)]"></div>
-                                
+
                                 {/* Avatar Emisor */}
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-slate-100 shrink-0 overflow-hidden border border-slate-200 flex items-center justify-center shadow-sm">
                                     {msg.foto_emisor ? (
@@ -122,7 +133,7 @@ export default function BandejaMensajes() {
                                         </span>
                                     )}
                                 </div>
-                                
+
                                 {/* Cuerpo del Mensaje */}
                                 <div className="flex-1 min-w-0">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 mb-1">
@@ -133,16 +144,16 @@ export default function BandejaMensajes() {
                                             {formatearFecha(msg.fecha_hora)}
                                         </span>
                                     </div>
-                                    
+
                                     <p className="text-[10px] sm:text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-1.5 sm:mb-2 truncate">
                                         {msg.rol_emisor} de {msg.nombre_alumno}
                                     </p>
-                                    
+
                                     <p className="text-slate-600 text-xs sm:text-sm line-clamp-2 pr-2 sm:pr-12 leading-relaxed">
                                         {msg.contenido}
                                     </p>
                                 </div>
-                                
+
                                 {/* Icono de Acción (Flecha) */}
                                 <div className="shrink-0 text-slate-300 group-hover:text-blue-600 transition-colors self-center sm:self-start sm:mt-4 bg-slate-50 group-hover:bg-blue-50 p-1.5 sm:p-2 rounded-full">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 sm:w-5 sm:h-5">

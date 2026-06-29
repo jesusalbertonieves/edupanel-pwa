@@ -171,7 +171,7 @@ export default function ExpedienteAlumno() {
                     {pestañaActiva === 'cuaderno' && <CuadernoSeguimiento alumnoId={alumno.id} docenteId={usuario.id} />}
                     {pestañaActiva === 'objetivos' && <PlanificacionObjetivos alumnoId={alumno.id} docenteId={usuario.id} />}
                     {pestañaActiva === 'evidencias' && <div className="h-full"><Evidencia alumnoId={alumno.id} /></div>}
-                    {pestañaActiva === 'mensajes' && <Mensajeria alumnoId={alumno.id} usuarioActivo={usuario} />}
+                    {pestañaActiva === 'mensajes' && <Mensajeria alumnoId={alumno.id} alumnoNombre={alumno.nombre_completo} usuarioActivo={usuario} />}
                     {pestañaActiva === 'boletin' && <div className="h-full"><Boletin alumnoId={alumno.id} /></div>}
                     {pestañaActiva === 'rutina' && esRepresentante && (
                         <GeneradorRutina alumnoId={alumno.id} />
